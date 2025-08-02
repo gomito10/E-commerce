@@ -113,14 +113,7 @@ function handleResta(miTotal){
   }
   
 }
-{/*useEffect(()=>{
-  if(precios.length > 0){
-    const suma=precios.filter(item=>typeof item === 'number');
-  setTotal(suma.reduce((a,b)=>a+b,0))
-  }else{
-    setTotal(0)
-  }
-},[precios])*/}
+
 function handleCart(){
   localStorage.clear()
   setShow(!show)
@@ -163,7 +156,7 @@ useEffect(()=>{
 },[precioTotal])
   return(
     <>
-      <AppBar position="static" sx={{backgroundColor:"white"}}>
+      <AppBar position="fixed" sx={{backgroundColor:"white"}}>
         <Toolbar>
         <Box sx={{display:"flex",flexDirection:"column",width:"100%",m:1}}>
         <Box sx={{display:"flex",alignItems:"center",width:"100%"}}>
@@ -184,6 +177,8 @@ useEffect(()=>{
           </Box>
         </Toolbar>
       </AppBar>
+      <Toolbar/>
+      <Toolbar sx={{mt:2}}/>
             <Drawer open={open} onClose={()=>setOpen(!open)}
             PaperProps={{
               sx:{
@@ -222,7 +217,7 @@ useEffect(()=>{
             <DeleteOutlineIcon/>
             <Typography variant="body1" color="primary">Vaciar carrito</Typography>
           </IconButton>
-          <IconButton edge="starr" onClick={()=>setShow(!show)}>
+          <IconButton edge="start" onClick={()=>setShow(!show)}>
             <CloseIcon/>
           </IconButton>
           </Stack>
