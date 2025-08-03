@@ -2,15 +2,16 @@
 
 import {createContext,useEffect,useState} from 'react';
 
-const crearContexto=createContext();
+const crearContexto=createContext(null);
 function CountCart({children}){
-  const[countCart,setCountCart]=useState(JSON.parse(localStorage.getItem("carrito")));
+  const[userId,setUserId]=useState(null);
   const[token,setToken]=useState(null)
   const[refreshToken,setRefreshToken]=useState(null);
-  const[precioTotal,setPrecioTotal]=useState(JSON.parse(localStorage.getItem("pagar"))||0);
+  const[countCart,setCountCart]=useState(0);
+  const[precioTotal,setPrecioTotal]=useState(()=>{return JSON.parse(localStorage.getItem("pagar"))||0});
   return(
       <>
-        <crearContexto.Provider value={{countCart,setCountCart,token,setToken,refreshToken,setRefreshToken,precioTotal,setPrecioTotal}}>
+        <crearContexto.Provider value={{countCart,setCountCart,token,setToken,refreshToken,setRefreshToken,precioTotal,setPrecioTotal,userId,setUserId}}>
           {children}
         </crearContexto.Provider>
       </>

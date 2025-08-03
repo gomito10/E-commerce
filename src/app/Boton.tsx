@@ -1,43 +1,55 @@
-'use client'
+"use client"
+import { Button, Snackbar } from '@mui/material';
+import { useState } from 'react';
 
-import {Card,CardActionArea,CardMedia,CardContent,CardActions,Button,Grid2,Typography,Container} from "@mui/material";
-import {useContext,useEffect,useState} from 'react';
-import {crearContexto} from './crearContexto'
-function Boton({nombre,producto,precio}){
-  const[contador,setContador]=useState(1);
-  const {countCart,setCountCart,precioTotal,setPrecioTotal}=useContext(crearContexto);
-  //const[miArray,setMiArray]=useState([]);
-  const[count,setCount]=useState(0)
-  function handleStorage(){
-    const addLocalStorage=localStorage.getItem(nombre)
-    if(!addLocalStorage){
-      localStorage.setItem(nombre,JSON.stringify
-  ({datos:producto,contador:count,total:precio}))
-  setCountCart(c=>c+1)
-  setCount(count+1)
-  setPrecioTotal(t=>{
-    const nuevoValor=t+precio;
-    localStorage.setItem("pagar",JSON.stringify(nuevoValor));
-    return nuevoValor;
-  },[countCart,precioTotal]);
-  //JSON.parse(localStorage.getItem("carrito"))+1
-  }
-  }
-  useEffect(()=>{
-    localStorage.setItem("carrito",JSON.stringify(countCart))
-    localStorage.setItem("pagar",JSON.stringify(precioTotal))
-    //localStorage.setItem("contador",{contador:count})
-  },[countCart])
-useEffect(()=>{
-  localStorage.setItem("pagar",JSON.stringify(precioTotal))
-},[])
-  return(
-   <>
-     <Button variant="contained" color="error" fullWidth onClick={handleStorage} sx={{margin:"10px 0"}} size="large">
-       Agregar
-     </Button>
-      </>
-  )
-}
+const Boton = ({ nombre, producto, precio, userId }) => {
+  const [open, setOpen] = useState(false);
+  const [message, setMessage] = useState('');
+
+  const handleClick = () => {
+    if (!userId) {
+      setMessage('Usuario no identificado');
+      setOpen(true);
+      return;
+    }
+
+    const key = `cart-${userId}`;
+    const existingCart = JSON.parse(localStorage.getItem(key)) || [];
+
+    const alreadyExists = existingCart.some(item => item.id === producto.id);
+
+    if (alreadyExists) {
+      setMessage('Este producto ya está en el carrito');
+    } else {
+      const newItem = {
+        id: producto.id,
+        title: producto.title,
+        price: precio,
+        image: producto.image,
+        quantity: 1
+      };
+
+      localStorage.setItem(key, JSON.stringify([...existingCart, newItem]));
+      setMessage('Producto agregado al carrito');
+    }
+
+    setOpen(true);
+  };
+
+  return (
+    <>
+      <Button variant="contained" color="primary" onClick={handleClick}>
+        Agregar
+      </Button>
+      <Snackbar
+        open={open}
+        autoHideDuration={3000}
+        onClose={() => setOpen(false)}
+        message={message}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      />
+    </>
+  );
+};
 
 export default Boton;

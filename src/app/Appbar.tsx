@@ -1,4 +1,5 @@
 'use client'
+import {CartStorageManager} from "./utils/CartStorageManager";
 import {useState,useEffect,useContext} from 'react'
 import {AppBar,Toolbar,Typography,IconButton,TextField,Box,Drawer,ListSubheader,List,ListItem,ListItemButton,ListItemText,ListItemSecondaryAction,Badge,Card,CardMedia,CardContent,CardActions,Button,Divider,Stack} from '@mui/material';
 import AccountCircleOutlinedIcon from '@mui/icons-material/AccountCircleOutlined';
@@ -10,50 +11,31 @@ import {useRouter} from 'next/navigation';
 import {crearContexto} from './crearContexto';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import CloseIcon from '@mui/icons-material/Close';
-function Aagregar({onSuma,onResta,miTotal,miProducto}){
+function Aagregar({onSuma,onResta,miTotal,miProducto,userId}){
+  const cartManager=CartStorageManager(userId);
+  const stored=cartManager.getCart()[miProducto] || {count: 1,total: miTotal};
   const{precioTotal,setPrecioTotal}=useContext(crearContexto);
-  const[count,setCount]=useState(JSON.parse(localStorage.getItem(miProducto))?.contador||1)
-  const[totales,setTotales]=useState(JSON.parse(localStorage.getItem(miProducto))?.total||miTotal)
-  const array=[];
-  //const{precioTotal,setPrecioTotal}=useContext(crearContexto);
+  const[count,setCount]=useState(stored.count)
+  const[totales,setTotales]=useState(stored.total)
   function handleSuma(){
-    setCount(c=>{
-      const nuevoValor=c+1;
-      return nuevoValor;
-    })
-setTotales(t=>{
-      const nuevoTotal=t+miTotal;
-      return nuevoTotal;
-    })
-    const nuevoValor=count+1;
-    const nuevoTotal=totales+miTotal;
-    localStorage.setItem(miProducto,JSON.stringify({"contador":nuevoValor,"total":nuevoTotal}))
-  onSuma()
-   // localStorage.setItem("contador",)
-    //setPrecioTotal(t=>t+miTotal)
+    setCount(c => c+1);
+    setTotales(t => t + miTotal);
+    cartManager.addProduct(miProducto,miTotal);
+    onSuma();
   }
   function handleResta(){
-    if(count<=1){
-      setCount(1)
-    }else{
-      setCount(c=>{
-        const nuevoValor=c-1;
-        return nuevoValor
-      })
-      setTotales(t=>{
-        const nuevoTotal=t-miTotal;
-        return nuevoTotal;
-      })
-      const nuevoValor=count-1;
-      const nuevoTotal=totales-miTotal;
-      localStorage.setItem(miProducto,JSON.stringify({"contador":nuevoValor,"total":nuevoTotal}))
-      onResta()
-      //setPrecioTotal(t=>t-miTotal)
+    if(count > 1){
+      setCount(c => c - 1);
+      setTotales(t => t - miTotal);
+      cartManager.removeProduct(miProducto);
+      onResta();
     }
-    
   }
   useEffect(()=>{
-    localStorage.setItem(miProducto,JSON.stringify({"contador":count,"total":totales}))
+    cartManager.saveCart({
+      ...cartManager.getCart(),
+      [miProducto]: {count, total: totales}
+    })
     
   },[count,totales])
 
@@ -61,99 +43,69 @@ setTotales(t=>{
       <>
         <Box className="flex gap-2">
         <Button variant="outlined" size="small" color="secondary" onClick={()=>handleSuma()}>+</Button>
-         <Typography>{JSON.parse(localStorage.getItem(miProducto))?.contador||1}</Typography>
+         <Typography>{count}</Typography>
         <Button variant="outlined" color="success" onClick={()=>handleResta()} size="small">-</Button>
-        <Typography variant="h5" className="font-extrabold">${Number(JSON.parse(localStorage.getItem(miProducto))?.total||miTotal).toFixed(2)}</Typography>
+        <Typography variant="h5" className="font-extrabold">${Number(totales || 0).toFixed(2)}</Typography>
         </Box>
       </>
     )
 }
 function Appbar(){
+  const {userId}=useContext(crearContexto);
+  const cartManager= CartStorageManager(userId || "guest");
   const[search,setSearch]=useState("");
-  const[cart,setCart]=useState(0);
-  const{countCart,setCountCart,precioTotal,setPrecioTotal}=useContext(crearContexto)
-  const[itemId,setItemId]=useState([])
+  //const[cart,setCart]=useState(0);
+  //const{countCart,setCountCart,precioTotal,setPrecioTotal}=useContext(crearContexto)
+  const[items,setItems]=useState({})
   const[open,setOpen]=useState(false);
   const router=useRouter();
   const categorias=["electronics","jewelery","men's clothing","women's clothing","Todos los productos"];
 const[show,setShow]=useState(false);
-const[precios,setPrecios]=useState([])
-const[total,setTotal]=useState(0)
-const array=[];
-const misPrecios=[]
+const[total,setTotal]=useState(0);
 function handleShow(){
   
   setShow(!show);
   
 }
-function handleCategory(id){
-  setOpen(!open)
-  if(id!=="Todos los productos"){
-    router.push(`/categorias/${id}`)
-  }else{
-    router.push("/")
-  }
+function handleCategory(cat){
+  setOpen(!open);
+  router.push(cat === "Todos los productos" ? "/" : `/categorias/${cat}`);
+};
+function handleSuma(title, price){
+  cartManager.addProduct(title, price);
+  setItems({...cartManager.getCart()});
 }
-function handleSuma(miTotal){
-  setPrecioTotal(c=>{
-    const nuevoValor=c+miTotal;
-    localStorage.setItem("pagar",JSON.stringify(nuevoValor))
-    return nuevoValor;
-  })
-}
-function handleResta(miTotal){
-  if(precioTotal<1){
-    setPrecioTotal(0)
-  }else{
-    setPrecioTotal(t=>{
-      const nuevoValor=t-miTotal;
-      localStorage.setItem("pagar",JSON.stringify(nuevoValor));
-      return nuevoValor;
-    })
-  }
-  
+function handleResta(title, price){
+  cartManager.removeProduct(title, price);
+  setItems({...cartManager.getCart()});
 }
 
-function handleCart(){
-  localStorage.clear()
-  setShow(!show)
-  setCountCart(0)
-  setPrecioTotal(0)
+function handleClearCart(){
+  cartManager.clearCart();
+  setItems({});
+  setOpen(false);
 }
-function handleDelete(titulo,indice,valor){
-  setItemId(itemId.filter((products,index)=>indice!==index));
-  const borrar=JSON.parse(localStorage.getItem(titulo))
-  localStorage.removeItem(`item-${titulo}`)
-  setPrecioTotal(t=>t-borrar.total)
-  setCountCart(c=>c-1)
-  localStorage.setItem(titulo,JSON.stringify({"contador":0}));
+function handleDelete(title){
+  cartManager.deleteProduct(title);
+  setItems({...cartManager.getCart()});
 }
 
 function handleSearch(e){
-  setSearch(e.target.value)
+  const q=e.target.value.toLowerCase();
+  setSearch(q);
+  const cat=categorias.find(c => c.startsWith(q));
+  if(cat) router.push(`/categorias/${cat}`);
 }
+
 useEffect(()=>{
-  const filtrar=categorias.find((item)=>item.startsWith(search.toLowerCase()));
-  if(search){
-    router.push(`/categorias/${filtrar}`)
-  }
-},[search])
+  const cart=cartManager.getCart();
+  setItems(cart);
+  setTotal(cartManager.getTotal());
+},[userId]);
+
 useEffect(()=>{
-  for(let i=0;i<localStorage.length;i++){
-    const items=localStorage.getItem(localStorage.key(i))
-    if(localStorage.key(i).startsWith("item")){
-      array.push(JSON.parse(items));
-      misPrecios.push(items.price);
-  }else{
-    continue;
-  }
-  }
-  setItemId(array)
-  setPrecios(misPrecios)
-},[localStorage.length])
-useEffect(()=>{
-  localStorage.setItem("pagar",JSON.stringify(precioTotal))
-},[precioTotal])
+  setTotal(cartManager.getTotal())
+},[items]);
   return(
     <>
       <AppBar position="fixed" sx={{backgroundColor:"white"}}>
@@ -168,7 +120,7 @@ useEffect(()=>{
           </IconButton>
           <Typography variant="body1" color="initial">Mi Cuenta</Typography>
           <IconButton>
-            <Badge badgeContent={localStorage.getItem("carrito")} onClick={handleShow}>
+            <Badge badgeContent={Object.keys(items).length} onClick={handleShow}>
             <ShoppingCartOutlinedIcon/>
             </Badge>
           </IconButton>
@@ -213,7 +165,7 @@ useEffect(()=>{
       >
         <Box sx={{overflowY:"auto"}}>
           <Stack spacing={1} direction="row" justifyContent="space-between">
-          <IconButton onClick={handleCart}>
+          <IconButton onClick={handleClearCart}>
             <DeleteOutlineIcon/>
             <Typography variant="body1" color="primary">Vaciar carrito</Typography>
           </IconButton>
@@ -223,12 +175,12 @@ useEffect(()=>{
           </Stack>
           <Divider/>
         {
-        localStorage.length > 0 ? (itemId.map((item,index)=>(
-          <Card elevation={0} key={index} sx={{width:"100%",height:"250px"}}>
+        Object.entries(items).length === 0 ? <Typography variant="h5" color="initial">No hay productos seleccionados</Typography> : Object.entries(items).map(([title, data])=>(
+          <Card elevation={0} key={title} sx={{width:"100%",height:"250px"}}>
             <CardMedia 
             component="img"
             height="150px"
-            image={item.datos.image}
+            image={data.image}
             sx={{
               width:"50%",
               height:"50%",
@@ -238,18 +190,20 @@ useEffect(()=>{
             }}
             />
             <CardContent className="text-center">
-              <Typography variant="body2" color="initial">{item.datos.title}</Typography>
-              <Typography variant="body1" sx={{fontWeight:"bold"}}>${item.datos.price}</Typography>
-              <DeleteOutlineIcon color="primary" onClick={()=>handleDelete(item.datos.title,index,item.datos.price)}/>
+              <Typography variant="body2" color="initial">{title}</Typography>
+              <Typography variant="body1" sx={{fontWeight:"bold"}}>${data.price}</Typography>
+              <DeleteOutlineIcon color="primary" onClick={()=>handleDelete(title)}/>
             </CardContent>
             <CardActions sx={{clear:"both"}}>
-              <Aagregar onResta={()=>handleResta(item.datos.price)} miTotal={item.datos.price} miProducto={item.datos.title} onSuma={()=>handleSuma(item.datos.price)}/>
+              <Aagregar onResta={()=>handleResta(title, data.price)} miTotal={data.price} miProducto={title} onSuma={()=>handleSuma(title, data.price)}
+              userId={userId}
+              />
             </CardActions>
             <Divider/>
           </Card>
-        ))):<h1>No hay productos selecciionados</h1>
+        ))
         }
-        <Typography variant="h5" className="text-white bg-violet-700 w-full">Total: {Number(JSON.parse(localStorage.getItem("pagar"))).toFixed(2)||0}</Typography>
+        <Typography variant="h5" className="text-white bg-violet-700 w-full">Total: {total.toFixed(2)}</Typography>
         </Box>
       </Drawer>
 
