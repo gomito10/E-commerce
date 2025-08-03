@@ -117,11 +117,11 @@ router.post("/register",[
         const{usuario,password}=req.body;
         const username=await User.findOne({usuario});
         if(!username){
-          return res.status(400).json({error:"USER_NOT_FOUND",message:"contraseña o password incorrecto",user:usuario})
+          return res.status(400).json({error:"USER_NOT_FOUND",message:"usuario incorrecto",user:usuario})
         }
         const miPassword=await bcrypt.compare(password,username.password);
         if(!miPassword){
-          return res.status(400).json({error:"INVALID_PASSWORD",message:"contraseña o usuario incorrecto"})
+          return res.status(400).json({error:"INVALID_PASSWORD",message:"contraseña incorrecta"})
         }
         const usuarioId=username._id;
         if(!usuarioId){
